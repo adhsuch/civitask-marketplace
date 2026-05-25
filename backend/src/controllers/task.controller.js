@@ -2,7 +2,7 @@ const prisma = require("../lib/prisma");
 
 const createTask = async (req, res) => {
   try {
-    const { title, description, budget, deadline, categoryId } = req.body;
+    const { title, description, budget, deadline, categoryId, locationType, estimatedTime, attachmentUrl } = req.body;
 
     const task = await prisma.task.create({
       data: {
@@ -11,6 +11,9 @@ const createTask = async (req, res) => {
         budget: Number(budget),
         deadline: new Date(deadline),
         categoryId: Number(categoryId),
+        locationType,
+        estimatedTime,
+        attachmentUrl,
         ownerId: req.user.id,
       },
       include: {
@@ -33,7 +36,18 @@ const createTask = async (req, res) => {
 
 const getTasks = async (req, res) => {
   try {
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
     const tasks = await prisma.task.findMany({
+      where: {
+        OR: [
+          { status: { not: "COMPLETED" } },
+          { 
+            status: "COMPLETED", 
+            updatedAt: { gte: oneDayAgo } 
+          }
+        ]
+      },
       orderBy: {
         createdAt: "desc",
       },
@@ -65,7 +79,13 @@ const getTaskById = async (req, res) => {
         id: Number(id),
       },
       include: {
-        owner: true,
+        owner: {
+          include: {
+            _count: {
+              select: { reviewsGot: true }
+            }
+          }
+        },
         category: true,
         applications: {
           include: {
