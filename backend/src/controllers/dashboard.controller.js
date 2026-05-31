@@ -80,6 +80,11 @@ const getDashboardStats = async (req, res) => {
       where: {
         applicantId: req.user.id,
         status: "ACCEPTED",
+        task: {
+          status: {
+            not: "COMPLETED"
+          }
+        }
       },
     });
 

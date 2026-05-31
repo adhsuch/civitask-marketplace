@@ -13,6 +13,10 @@ const getUserProfile = async (req, res) => {
         bio: true,
         skills: true,
         avatarUrl: true,
+        faculty: true,
+        major: true,
+        batch: true,
+        whatsapp: true,
         ratingAvg: true,
         createdAt: true,
         reviewsGot: {
@@ -23,7 +27,12 @@ const getUserProfile = async (req, res) => {
                 name: true,
               },
             },
-            task: true,
+            task: {
+              select: {
+                id: true,
+                title: true,
+              },
+            },
           },
         },
       },
@@ -49,7 +58,7 @@ const getUserProfile = async (req, res) => {
 
 const updateMyProfile = async (req, res) => {
   try {
-    const { name, bio, skills, avatarUrl } = req.body;
+    const { name, bio, skills, avatarUrl, faculty, major, batch, whatsapp } = req.body;
 
     const user = await prisma.user.update({
       where: { id: req.user.id },
@@ -58,6 +67,10 @@ const updateMyProfile = async (req, res) => {
         bio,
         skills,
         avatarUrl,
+        faculty,
+        major,
+        batch: batch ? parseInt(batch) : null,
+        whatsapp,
       },
     });
 
