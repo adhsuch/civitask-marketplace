@@ -7,6 +7,7 @@ import { getUser, clearAuthData } from "../utils/authStorage";
 function Marketplace() {
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,6 +52,7 @@ function Marketplace() {
   const navigate = useNavigate();
 
   const fetchTasks = async () => {
+    setIsLoading(true);
     try {
       const res = await api.get("/tasks");
       setTasks(res.data.tasks);
@@ -60,6 +62,8 @@ function Marketplace() {
       setCategories(["Design", "Programming", "Writing", "Video Editing", "Tutoring", "Lainnya"]);
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -202,7 +206,11 @@ function Marketplace() {
             </div>
           </div>
 
-          {filteredTasks.length === 0 ? (
+          {isLoading ? (
+            <div style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>
+              Memuat daftar tugas...
+            </div>
+          ) : filteredTasks.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>
               Tidak ada tugas yang sesuai dengan kriteria.
             </div>
