@@ -262,7 +262,19 @@ function Profile() {
                 Edit Profil
               </button>
             ) : (
-              <a href={formatWaLink(user.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ textDecoration: "none" }}>
+              <a 
+                href={formatWaLink(user.whatsapp)} 
+                target="_blank" 
+                rel="noreferrer" 
+                className="btn btn-primary" 
+                style={{ textDecoration: "none" }}
+                onClick={(e) => {
+                  if (!user.whatsapp) {
+                    e.preventDefault();
+                    alert("Pengguna ini belum mendaftarkan nomor WhatsApp.");
+                  }
+                }}
+              >
                 <MessageCircle size={18} /> Kirim Pesan
               </a>
             )}
