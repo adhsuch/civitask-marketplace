@@ -6,13 +6,13 @@ import {
   X
 } from "lucide-react";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
 
 function TaskDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const userStr = localStorage.getItem("user");
-  const currentUser = userStr ? JSON.parse(userStr) : null;
+  const currentUser = getUser();
 
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -90,8 +90,7 @@ function TaskDetail() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 

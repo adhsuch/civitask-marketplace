@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, User, Clock, Banknote, Calendar, CheckCircle2, ChevronDown } from "lucide-react";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
 
 function Marketplace() {
   const [tasks, setTasks] = useState([]);
@@ -45,8 +46,7 @@ function Marketplace() {
   const [maxPrice, setMaxPrice] = useState("");
   const [visibleCount, setVisibleCount] = useState(10);
 
-  const userStr = localStorage.getItem("user");
-  const currentUser = userStr ? JSON.parse(userStr) : null;
+  const currentUser = getUser();
 
   const navigate = useNavigate();
 
@@ -64,8 +64,7 @@ function Marketplace() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 

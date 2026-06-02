@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
 import api from "../services/api";
+import { setAuthData } from "../utils/authStorage";
 
 function Login() {
   const navigate = useNavigate();
@@ -40,8 +41,7 @@ function Login() {
     try {
       const res = await api.post("/auth/login", form);
 
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
+      setAuthData(res.data.token, res.data.user);
 
       navigate("/marketplace");
     } catch (error) {
