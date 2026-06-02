@@ -51,6 +51,10 @@ const applyTask = async (req, res) => {
       },
     });
 
+    if (req.io) {
+      req.io.to(`task_${id}`).emit('application_update');
+    }
+
     res.status(201).json({
       message: "Apply task success",
       application,
@@ -109,6 +113,10 @@ const acceptApplication = async (req, res) => {
       },
     });
 
+    if (req.io) {
+      req.io.to(`task_${application.taskId}`).emit('application_update');
+    }
+
     res.json({
       message: "Application accepted successfully",
       application: acceptedApplication,
@@ -120,7 +128,65 @@ const acceptApplication = async (req, res) => {
   }
 };
 
+const editApplication = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { message, bidPrice } = req.body;
+
+    const application = await prisma.application.findUnique({
+      where: { id: Number(id) },
+      include: { task: true },
+    });
+
+    if (!application) return res.status(404).json({ message: "Application not found" });
+    if (application.applicantId !== req.user.id) return res.status(403).json({ message: "Not authorized" });
+    if (application.status !== "PENDING") return res.status(400).json({ message: "Only pending applications can be edited" });
+
+    const updated = await prisma.application.update({
+      where: { id: Number(id) },
+      data: { message, bidPrice: Number(bidPrice) },
+    });
+
+    if (req.io) {
+      req.io.to(`task_${application.taskId}`).emit('application_update');
+    }
+
+    res.json({ message: "Application updated", application: updated });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+const deleteApplication = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const application = await prisma.application.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!application) return res.status(404).json({ message: "Application not found" });
+    if (application.applicantId !== req.user.id) return res.status(403).json({ message: "Not authorized" });
+
+    await prisma.application.delete({
+      where: { id: Number(id) },
+    });
+
+    if (req.io) {
+      req.io.to(`task_${application.taskId}`).emit('application_update');
+    }
+
+    res.json({ message: "Application deleted" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
 module.exports = {
   applyTask,
   acceptApplication,
+  editApplication,
+  deleteApplication,
 };
