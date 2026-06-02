@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { 
   User, ArrowLeft, Banknote, Calendar, Clock, 
   MessageCircle, Star, FileText, CheckCircle2,
-  X
+  X, Trash2
 } from "lucide-react";
 import api from "../services/api";
 import { getUser, clearAuthData } from "../utils/authStorage";
@@ -19,6 +19,7 @@ function TaskDetail() {
   
   // Apply state
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isNegotiating, setIsNegotiating] = useState(false);
   const [form, setForm] = useState({
     message: "",
@@ -86,6 +87,17 @@ function TaskDetail() {
       fetchTask();
     } catch (error) {
       alert(error.response?.data?.message || "Gagal mengirim review");
+    }
+  };
+
+  const confirmDeleteTask = async () => {
+    try {
+      await api.delete(`/tasks/${id}`);
+      alert("Tugas berhasil dihapus dari database!");
+      navigate("/marketplace");
+    } catch (error) {
+      alert(error.response?.data?.message || "Gagal menghapus tugas");
+      setShowDeleteModal(false);
     }
   };
 
@@ -323,6 +335,10 @@ function TaskDetail() {
               <div>
                 <h3 style={{ color: 'var(--color-secondary)', marginBottom: '8px' }}>Tugas Anda</h3>
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '14px' }}>Anda adalah pembuat tugas ini.</p>
+                <button onClick={() => setShowDeleteModal(true)} className="btn btn-outline" style={{ width: '100%', marginTop: '16px', color: '#dc2626', borderColor: '#dc2626' }}>
+                  <Trash2 size={18} style={{ marginRight: '8px', display: 'inline-block', verticalAlign: 'middle' }} />
+                  Hapus Tugas
+                </button>
               </div>
             ) : task.status !== "OPEN" ? (
               <div>
@@ -454,6 +470,29 @@ function TaskDetail() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Modal */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={() => setShowDeleteModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ color: '#dc2626', marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+              <Trash2 size={48} />
+            </div>
+            <h2 style={{ marginBottom: '12px' }}>Hapus Tugas</h2>
+            <p style={{ color: 'var(--color-text-body)', marginBottom: '24px' }}>
+              Apakah Anda yakin ingin menghapus tugas ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+              <button onClick={() => setShowDeleteModal(false)} className="btn btn-outline">
+                Batal
+              </button>
+              <button onClick={confirmDeleteTask} className="btn btn-primary" style={{ background: '#dc2626', borderColor: '#dc2626' }}>
+                Ya, Hapus
+              </button>
+            </div>
           </div>
         </div>
       )}

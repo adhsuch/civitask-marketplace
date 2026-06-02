@@ -159,9 +159,45 @@ const completeTask = async (req, res) => {
   }
 };
 
+const deleteTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const task = await prisma.task.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!task) {
+      return res.status(404).json({
+        message: "Task not found",
+      });
+    }
+
+    if (task.ownerId !== req.user.id) {
+      return res.status(403).json({
+        message: "Only task owner can delete this task",
+      });
+    }
+
+    await prisma.task.delete({
+      where: { id: Number(id) },
+    });
+
+    res.json({
+      message: "Task deleted successfully",
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
 module.exports = {
   createTask,
   getTasks,
   getTaskById,
   completeTask,
+  deleteTask,
 };
