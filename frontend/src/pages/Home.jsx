@@ -1,12 +1,13 @@
 import { useState, useRef } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { getToken } from "../utils/authStorage";
 import { User, Search, Briefcase, TrendingUp, BookOpen, ShieldCheck, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import "../index.css";
 
 function Home() {
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  const token = getToken();
   const [emailInput, setEmailInput] = useState("");
   const heroRef = useRef(null);
 

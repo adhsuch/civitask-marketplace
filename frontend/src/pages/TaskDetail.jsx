@@ -3,22 +3,26 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { 
   User, ArrowLeft, Banknote, Calendar, Clock, 
   MessageCircle, Star, FileText, CheckCircle2,
-  X
+  X, Trash2
 } from "lucide-react";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
+import { io } from "socket.io-client";
 
 function TaskDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const userStr = localStorage.getItem("user");
-  const currentUser = userStr ? JSON.parse(userStr) : null;
+  const currentUser = getUser();
 
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
   
   // Apply state
   const [showApplyModal, setShowApplyModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showConfirmApplyModal, setShowConfirmApplyModal] = useState(false);
+  const [showDeleteAppModal, setShowDeleteAppModal] = useState(false);
   const [isNegotiating, setIsNegotiating] = useState(false);
   const [form, setForm] = useState({
     message: "",
@@ -44,17 +48,50 @@ function TaskDetail() {
 
   useEffect(() => {
     fetchTask();
+
+    const socket = io("http://localhost:5000");
+    socket.emit("joinTask", id);
+
+    socket.on("application_update", () => {
+      fetchTask();
+    });
+
+    return () => {
+      socket.disconnect();
+    };
   }, [id]);
 
-  const handleApply = async (e) => {
-    e.preventDefault();
+  const handleApply = async () => {
     try {
-      await api.post(`/tasks/${id}/apply`, form);
-      alert("Berhasil melamar tugas!");
+      const myApplication = task?.applications?.find(a => a.applicantId === currentUser?.id);
+      if (myApplication) {
+        await api.patch(`/applications/${myApplication.id}`, form);
+        alert("Berhasil memperbarui lamaran!");
+      } else {
+        await api.post(`/tasks/${id}/apply`, form);
+        alert("Berhasil melamar tugas!");
+      }
+      setShowConfirmApplyModal(false);
       setShowApplyModal(false);
       fetchTask();
     } catch (error) {
-      alert(error.response?.data?.message || "Gagal melamar tugas");
+      alert(error.response?.data?.message || "Gagal menyimpan lamaran");
+      setShowConfirmApplyModal(false);
+    }
+  };
+
+  const handleDeleteApp = async () => {
+    try {
+      const myApplication = task?.applications?.find(a => a.applicantId === currentUser?.id);
+      if (myApplication) {
+        await api.delete(`/applications/${myApplication.id}`);
+        alert("Lamaran berhasil dibatalkan!");
+      }
+      setShowDeleteAppModal(false);
+      fetchTask();
+    } catch (error) {
+      alert(error.response?.data?.message || "Gagal membatalkan lamaran");
+      setShowDeleteAppModal(false);
     }
   };
 
@@ -89,9 +126,19 @@ function TaskDetail() {
     }
   };
 
+  const confirmDeleteTask = async () => {
+    try {
+      await api.delete(`/tasks/${id}`);
+      alert("Tugas berhasil dihapus dari database!");
+      navigate("/marketplace");
+    } catch (error) {
+      alert(error.response?.data?.message || "Gagal menghapus tugas");
+      setShowDeleteModal(false);
+    }
+  };
+
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 
@@ -324,6 +371,10 @@ function TaskDetail() {
               <div>
                 <h3 style={{ color: 'var(--color-secondary)', marginBottom: '8px' }}>Tugas Anda</h3>
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '14px' }}>Anda adalah pembuat tugas ini.</p>
+                <button onClick={() => setShowDeleteModal(true)} className="btn btn-outline" style={{ width: '100%', marginTop: '16px', color: '#dc2626', borderColor: '#dc2626' }}>
+                  <Trash2 size={18} style={{ marginRight: '8px', display: 'inline-block', verticalAlign: 'middle' }} />
+                  Hapus Tugas
+                </button>
               </div>
             ) : task.status !== "OPEN" ? (
               <div>
@@ -335,6 +386,17 @@ function TaskDetail() {
                 <div style={{ color: 'var(--color-primary)', display: 'flex', justifyContent: 'center', marginBottom: '8px' }}><CheckCircle2 size={32} /></div>
                 <h3 style={{ color: 'var(--color-primary)', marginBottom: '8px' }}>Sudah Dilamar</h3>
                 <p style={{ color: 'var(--color-text-muted)', fontSize: '14px' }}>Menunggu respons dari pembuat tugas.</p>
+                <button onClick={() => {
+                  const app = task.applications.find(a => a.applicantId === currentUser?.id);
+                  setForm({ message: app.message, bidPrice: app.bidPrice });
+                  setIsNegotiating(app.bidPrice != task.budget);
+                  setShowApplyModal(true);
+                }} className="btn btn-outline" style={{ width: '100%', marginTop: '16px' }}>
+                  Edit Lamaran
+                </button>
+                <button onClick={() => setShowDeleteAppModal(true)} className="btn btn-outline" style={{ width: '100%', marginTop: '8px', color: '#dc2626', borderColor: '#dc2626' }}>
+                  Batalkan Lamaran
+                </button>
               </div>
             ) : (
               <>
@@ -414,7 +476,7 @@ function TaskDetail() {
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleApply}>
+            <form onSubmit={(e) => { e.preventDefault(); setShowConfirmApplyModal(true); }}>
               <div className="form-group">
                 <label>Pesan Singkat / Cover Letter</label>
                 <textarea
@@ -455,6 +517,70 @@ function TaskDetail() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showConfirmApplyModal && (
+        <div className="modal-overlay" onClick={() => setShowConfirmApplyModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginBottom: '12px' }}>Konfirmasi Lamaran</h2>
+            <p style={{ color: 'var(--color-text-body)', marginBottom: '24px' }}>
+              Apakah detail lamaran dan harga penawaran sudah benar?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+              <button onClick={() => setShowConfirmApplyModal(false)} className="btn btn-outline">
+                Kembali
+              </button>
+              <button onClick={handleApply} className="btn btn-primary">
+                Ya, Simpan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDeleteAppModal && (
+        <div className="modal-overlay" onClick={() => setShowDeleteAppModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ color: '#dc2626', marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+              <Trash2 size={48} />
+            </div>
+            <h2 style={{ marginBottom: '12px' }}>Batalkan Lamaran</h2>
+            <p style={{ color: 'var(--color-text-body)', marginBottom: '24px' }}>
+              Apakah Anda yakin ingin membatalkan lamaran ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+              <button onClick={() => setShowDeleteAppModal(false)} className="btn btn-outline">
+                Kembali
+              </button>
+              <button onClick={handleDeleteApp} className="btn btn-primary" style={{ background: '#dc2626', borderColor: '#dc2626' }}>
+                Ya, Batalkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Modal */}
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={() => setShowDeleteModal(false)}>
+          <div className="modal-content" style={{ maxWidth: '400px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ color: '#dc2626', marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+              <Trash2 size={48} />
+            </div>
+            <h2 style={{ marginBottom: '12px' }}>Hapus Tugas</h2>
+            <p style={{ color: 'var(--color-text-body)', marginBottom: '24px' }}>
+              Apakah Anda yakin ingin menghapus tugas ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+              <button onClick={() => setShowDeleteModal(false)} className="btn btn-outline">
+                Batal
+              </button>
+              <button onClick={confirmDeleteTask} className="btn btn-primary" style={{ background: '#dc2626', borderColor: '#dc2626' }}>
+                Ya, Hapus
+              </button>
+            </div>
           </div>
         </div>
       )}

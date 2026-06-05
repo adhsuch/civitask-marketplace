@@ -2,11 +2,11 @@ import { useEffect, useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { User, CloudUpload, ChevronDown } from "lucide-react";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
 
 function CreateTask() {
   const navigate = useNavigate();
-  const userStr = localStorage.getItem("user");
-  const user = userStr ? JSON.parse(userStr) : null;
+  const user = getUser();
 
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({
@@ -93,8 +93,7 @@ function CreateTask() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 

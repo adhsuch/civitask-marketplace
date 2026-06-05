@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
 import { User, CheckCircle2, Briefcase, Star, Plus, Clock, Banknote } from "lucide-react";
 
 function Dashboard() {
@@ -12,8 +13,7 @@ function Dashboard() {
 
   const navigate = useNavigate();
 
-  const userStr = localStorage.getItem("user");
-  const currentUser = userStr ? JSON.parse(userStr) : null;
+  const currentUser = getUser();
 
   const fetchDashboard = async () => {
     try {
@@ -36,8 +36,7 @@ function Dashboard() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 

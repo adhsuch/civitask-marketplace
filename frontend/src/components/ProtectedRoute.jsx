@@ -1,9 +1,10 @@
 import { Navigate } from "react-router-dom";
+import { checkAuthStatus } from "../utils/authStorage";
 
 function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("token");
+  const isValid = checkAuthStatus();
 
-  if (!token) {
+  if (!isValid) {
     return <Navigate to="/login" replace />;
   }
 

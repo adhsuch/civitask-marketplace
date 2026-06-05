@@ -5,6 +5,7 @@ const {
   getTasks,
   getTaskById,
   completeTask,
+  deleteTask,
 } = require("../controllers/task.controller");
 
 const router = express.Router();
@@ -16,5 +17,6 @@ router.get("/:id", getTaskById);
 router.post("/", authMiddleware, createTask);
 router.post("/:id/apply", authMiddleware, applyTask);
 router.patch("/:id/complete", authMiddleware, completeTask);
+router.delete("/:id", authMiddleware, deleteTask);
 
 module.exports = router;

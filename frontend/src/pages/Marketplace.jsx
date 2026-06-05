@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, User, Clock, Banknote, Calendar, CheckCircle2, ChevronDown } from "lucide-react";
 import api from "../services/api";
+import { getUser, clearAuthData } from "../utils/authStorage";
 
 function Marketplace() {
   const [tasks, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -45,12 +47,12 @@ function Marketplace() {
   const [maxPrice, setMaxPrice] = useState("");
   const [visibleCount, setVisibleCount] = useState(10);
 
-  const userStr = localStorage.getItem("user");
-  const currentUser = userStr ? JSON.parse(userStr) : null;
+  const currentUser = getUser();
 
   const navigate = useNavigate();
 
   const fetchTasks = async () => {
+    setIsLoading(true);
     try {
       const res = await api.get("/tasks");
       setTasks(res.data.tasks);
@@ -60,12 +62,13 @@ function Marketplace() {
       setCategories(["Design", "Programming", "Writing", "Video Editing", "Tutoring", "Lainnya"]);
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 
@@ -203,7 +206,11 @@ function Marketplace() {
             </div>
           </div>
 
-          {filteredTasks.length === 0 ? (
+          {isLoading ? (
+            <div style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>
+              Memuat daftar tugas...
+            </div>
+          ) : filteredTasks.length === 0 ? (
             <div style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>
               Tidak ada tugas yang sesuai dengan kriteria.
             </div>

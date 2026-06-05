@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { Search, User, X, Pencil, Camera, MessageCircle, Star, Briefcase, FileText } from "lucide-react";
 import api from "../services/api";
+import { getUser, getToken, setAuthData, clearAuthData } from "../utils/authStorage";
 
 function Profile() {
   const { id } = useParams();
@@ -9,8 +10,7 @@ function Profile() {
   const location = useLocation();
 
   const [loggedInUser, setLoggedInUser] = useState(() => {
-    const str = localStorage.getItem("user");
-    return str ? JSON.parse(str) : null;
+    return getUser();
   });
 
   const isOwnProfile = !id || (loggedInUser && parseInt(id) === loggedInUser.id);
@@ -61,7 +61,7 @@ function Profile() {
       setUser(res.data.user);
 
       if (isOwnProfile) {
-        localStorage.setItem("user", JSON.stringify(res.data.user));
+        setAuthData(getToken(), res.data.user);
         setLoggedInUser(res.data.user);
         setForm({
           name: res.data.user.name || "",
@@ -86,8 +86,7 @@ function Profile() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
     navigate("/login");
   };
 
@@ -263,7 +262,19 @@ function Profile() {
                 Edit Profil
               </button>
             ) : (
-              <a href={formatWaLink(user.whatsapp)} target="_blank" rel="noreferrer" className="btn btn-primary" style={{ textDecoration: "none" }}>
+              <a 
+                href={formatWaLink(user.whatsapp)} 
+                target="_blank" 
+                rel="noreferrer" 
+                className="btn btn-primary" 
+                style={{ textDecoration: "none" }}
+                onClick={(e) => {
+                  if (!user.whatsapp) {
+                    e.preventDefault();
+                    alert("Pengguna ini belum mendaftarkan nomor WhatsApp.");
+                  }
+                }}
+              >
                 <MessageCircle size={18} /> Kirim Pesan
               </a>
             )}
