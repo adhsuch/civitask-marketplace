@@ -9,7 +9,8 @@ const getUserProfile = async (req, res) => {
       select: {
         id: true,
         name: true,
-        email: true,
+        // email TIDAK diekspos di profil publik (mencegah email enumeration).
+        // Email hanya boleh dilihat pemilik akun lewat /api/auth/me.
         bio: true,
         skills: true,
         avatarUrl: true,
