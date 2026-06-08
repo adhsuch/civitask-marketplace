@@ -1,5 +1,7 @@
 const express = require("express");
 const authMiddleware = require("../middleware/auth.middleware");
+const validate = require("../middleware/validate.middleware");
+const { reviewSchema } = require("../validators/schemas");
 
 const {
   createReview,
@@ -7,6 +9,6 @@ const {
 
 const router = express.Router();
 
-router.post("/tasks/:id", authMiddleware, createReview);
+router.post("/tasks/:id", authMiddleware, validate(reviewSchema), createReview);
 
 module.exports = router;

@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../lib/prisma");
+const config = require("../config/env");
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -19,7 +20,7 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, config.jwtSecret);
 
     const user = await prisma.user.findUnique({
       where: {
