@@ -102,8 +102,14 @@ function Login() {
             </button>
           </div>
 
-          <button 
-            type="submit" 
+          <div style={{ textAlign: "right", marginTop: "-8px" }}>
+            <Link to="/forgot-password" className="auth-link">
+              Lupa kata sandi?
+            </Link>
+          </div>
+
+          <button
+            type="submit"
             className={`btn auth-submit ${form.email && form.password ? 'btn-primary' : 'btn-disabled'}`}
             disabled={!(form.email && form.password)}
           >

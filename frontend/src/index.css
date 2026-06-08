@@ -235,6 +235,27 @@ button {
   text-align: left;
 }
 
+.auth-success {
+  background: #f0fdf4;
+  color: #15803d;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  margin-bottom: 16px;
+  border: 1px solid #86efac;
+  text-align: left;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
 /* Marketplace Layout */
 .app-navbar {
   display: flex;
