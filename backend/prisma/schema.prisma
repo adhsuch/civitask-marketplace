@@ -24,12 +24,33 @@ model User {
   batch        Int?
   whatsapp     String?
   ratingAvg    Float         @default(0)
+  emailVerified Boolean      @default(false)
   createdAt    DateTime      @default(now())
 
   tasks        Task[]        @relation("UserTasks")
   applications Application[]
   reviewsGiven Review[]      @relation("ReviewsGiven")
   reviewsGot   Review[]      @relation("ReviewsGot")
+  tokens       Token[]
+}
+
+// Token sekali-pakai untuk verifikasi email & reset password.
+// Yang disimpan adalah HASH token, bukan token mentah, agar bocornya isi DB
+// tidak langsung memberi token yang valid ke penyerang.
+model Token {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  type      TokenType
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
 }
 
 model Category {
