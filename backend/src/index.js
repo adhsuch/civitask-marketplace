@@ -17,6 +17,12 @@ const http = require("http");
 const { Server } = require("socket.io");
 
 const app = express();
+
+// Di belakang Cloudflare Tunnel (cloudflared) yang berjalan di localhost.
+// Percayai 1 hop proxy agar rate-limit memakai IP asli dari X-Forwarded-For,
+// bukan IP loopback cloudflared. Angka 1 = aman (tidak permisif seperti `true`).
+app.set("trust proxy", 1);
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -47,8 +53,10 @@ app.use(helmet());
 // Hanya izinkan origin frontend yang terdaftar (bukan "*")
 app.use(cors({ origin: config.allowedOrigins }));
 
-// Batasi ukuran body agar tidak bisa dijadikan vektor DoS
-app.use(express.json({ limit: "10kb" }));
+// Batasi ukuran body. Dibuat 15mb karena foto/file di-upload sebagai base64
+// data URL di dalam JSON (frontend pakai readAsDataURL); UI menjanjikan maks 10MB
+// dan base64 menambah ~33%, jadi butuh ruang lebih.
+app.use(express.json({ limit: "15mb" }));
 
 // Rate limit ketat khusus endpoint auth (anti brute-force login/register)
 const authLimiter = rateLimit({
@@ -56,6 +64,7 @@ const authLimiter = rateLimit({
   max: 10, // maks 10 percobaan per IP per window
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
   message: { message: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." },
 });
 
@@ -65,6 +74,7 @@ const apiLimiter = rateLimit({
   max: 300,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
 });
 
 app.use("/api", apiLimiter);

@@ -1,13 +1,15 @@
 const { z } = require("zod");
 
-// URL opsional yang hanya boleh http/https (mencegah avatarUrl/attachmentUrl
-// berisi `javascript:` atau skema berbahaya lain -> proteksi XSS).
-const httpUrl = z
+// URL opsional untuk avatar/attachment.
+// Mengizinkan http(s) ATAU data: URL (foto/file di-upload sebagai base64
+// `data:` URL oleh frontend). Tetap menolak skema berbahaya seperti
+// `javascript:` -> proteksi XSS.
+const mediaUrl = z
   .string()
   .trim()
   .refine(
-    (v) => v === "" || /^https?:\/\/.+/i.test(v),
-    "URL harus diawali http:// atau https://"
+    (v) => v === "" || /^https?:\/\//i.test(v) || /^data:/i.test(v),
+    "URL harus http(s):// atau data: URL"
   )
   .nullish();
 
@@ -54,7 +56,7 @@ const createTaskSchema = z.object({
   categoryId: z.coerce.number().int().positive("Kategori tidak valid"),
   locationType: z.string().trim().max(100).nullish(),
   estimatedTime: z.string().trim().max(100).nullish(),
-  attachmentUrl: httpUrl,
+  attachmentUrl: mediaUrl,
 });
 
 const applicationSchema = z.object({
@@ -78,10 +80,15 @@ const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   bio: z.string().trim().max(1000).nullish(),
   skills: z.string().trim().max(500).nullish(),
-  avatarUrl: httpUrl,
+  avatarUrl: mediaUrl,
   faculty: z.string().trim().max(100).nullish(),
   major: z.string().trim().max(100).nullish(),
-  batch: z.coerce.number().int().min(1900).max(2100).nullish(),
+  // batch kosong ("") diperlakukan sebagai "tidak diisi" supaya tidak ter-coerce
+  // jadi 0 dan gagal cek min(1900).
+  batch: z.preprocess(
+    (v) => (v === "" || v === null ? undefined : v),
+    z.coerce.number().int().min(1900).max(2100).optional()
+  ),
   whatsapp: z.string().trim().max(30).nullish(),
 });
 
