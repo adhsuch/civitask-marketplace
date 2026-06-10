@@ -4,7 +4,10 @@ CIVITASK adalah platform _task marketplace_ khusus untuk mahasiswa. Platform ini
 
 ## Fitur Utama
 
-- **Autentikasi Aman & Cerdas:** Register, login, dan manajemen sesi. Dilengkapi fitur _1-hour Inactivity Timeout_ di mana sesi login pengguna akan dipertahankan selama 1 jam, dan jika tidak ada aktivitas lebih dari batas waktu tersebut, sistem akan otomatis melakukan _logout_ demi keamanan.
+- **Autentikasi Lanjutan & Keamanan Ketat:** Register, login, fitur _Lupa Password_ (Reset Password), dan verifikasi email.
+  - Terintegrasi dengan **SMTP Gmail (Nodemailer)** untuk pengiriman token unik ke email pengguna secara nyata.
+  - Dilengkapi fitur _1-hour Inactivity Timeout_ untuk otomatis _logout_ bila tidak ada aktivitas.
+  - Perlindungan maksimal API dengan **Rate Limiting**, **Helmet** (pengamanan _header_ HTTP), **CORS** ketat, dan validasi data (_schemas_) menggunakan _middleware_.
 - **Profil Pengguna Interaktif:** Pengguna dapat memperbarui data profil, mengunggah avatar, menambahkan daftar keahlian (_skills_), dan menautkan kontak WhatsApp yang akan otomatis diformat. Terdapat integrasi tautan langsung untuk mengirim pesan WhatsApp antar pengguna.
 - **Marketplace Tugas (Jelajahi Tugas):** Temukan tugas berdasarkan kategori. Dilengkapi _state loading_ dan indikator kosong (_empty state_) yang dinamis dan terhindar dari _flickering_ (kedipan teks).
 - **Sistem Lamaran Tugas (Bidding):**
@@ -42,6 +45,8 @@ CIVITASK adalah platform _task marketplace_ khusus untuk mahasiswa. Platform ini
 - **JWT (JSON Web Token)** untuk Autentikasi & Keamanan Endpoint
 - **Socket.io** terintegrasi pada server HTTP Express untuk WebSockets
 - **Bcrypt** untuk enkripsi (_hashing_) kata sandi pengguna
+- **Nodemailer** untuk pengiriman email transaksional via SMTP (Verifikasi & Lupa Password)
+- **Helmet & Express Rate Limit** untuk pencegahan serangan umum dan pengamanan API
 
 ## Struktur Proyek
 
