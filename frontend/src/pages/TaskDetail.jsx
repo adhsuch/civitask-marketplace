@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { 
-  User, ArrowLeft, Banknote, Calendar, Clock, 
+import {
+  User, ArrowLeft, Banknote, Calendar, Clock,
   MessageCircle, Star, FileText, CheckCircle2,
   X, Trash2
 } from "lucide-react";
 import api from "../services/api";
 import { getUser, clearAuthData } from "../utils/authStorage";
-import { io } from "socket.io-client";
 
 function TaskDetail() {
   const { id } = useParams();
@@ -48,17 +47,8 @@ function TaskDetail() {
 
   useEffect(() => {
     fetchTask();
-
-    const socket = io(import.meta.env.VITE_API_URL || "http://localhost:5000");
-    socket.emit("joinTask", id);
-
-    socket.on("application_update", () => {
-      fetchTask();
-    });
-
-    return () => {
-      socket.disconnect();
-    };
+    const interval = setInterval(fetchTask, 10000);
+    return () => clearInterval(interval);
   }, [id]);
 
   const handleApply = async () => {
