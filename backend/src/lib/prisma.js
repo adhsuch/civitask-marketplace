@@ -2,10 +2,17 @@ require("dotenv").config();
 
 const { PrismaClient } = require("@prisma/client");
 const { PrismaPg } = require("@prisma/adapter-pg");
+const { Pool } = require("pg");
 
-const adapter = new PrismaPg({
+// max: 1 mencegah connection exhaustion di lingkungan serverless (Vercel).
+// Setiap function invocation adalah proses isolasi, sehingga membatasi pool
+// ke 1 koneksi per instance lebih aman daripada membiarkan pg membuat pool besar.
+const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  max: 1,
 });
+
+const adapter = new PrismaPg(pool);
 
 const prisma = new PrismaClient({
   adapter,
