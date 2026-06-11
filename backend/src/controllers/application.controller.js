@@ -51,10 +51,6 @@ const applyTask = async (req, res) => {
       },
     });
 
-    if (req.io) {
-      req.io.to(`task_${id}`).emit('application_update');
-    }
-
     res.status(201).json({
       message: "Apply task success",
       application,
@@ -113,10 +109,6 @@ const acceptApplication = async (req, res) => {
       },
     });
 
-    if (req.io) {
-      req.io.to(`task_${application.taskId}`).emit('application_update');
-    }
-
     res.json({
       message: "Application accepted successfully",
       application: acceptedApplication,
@@ -147,10 +139,6 @@ const editApplication = async (req, res) => {
       data: { message, bidPrice: Number(bidPrice) },
     });
 
-    if (req.io) {
-      req.io.to(`task_${application.taskId}`).emit('application_update');
-    }
-
     res.json({ message: "Application updated", application: updated });
   } catch (error) {
     console.log(error);
@@ -172,10 +160,6 @@ const deleteApplication = async (req, res) => {
     await prisma.application.delete({
       where: { id: Number(id) },
     });
-
-    if (req.io) {
-      req.io.to(`task_${application.taskId}`).emit('application_update');
-    }
 
     res.json({ message: "Application deleted" });
   } catch (error) {
